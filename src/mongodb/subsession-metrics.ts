@@ -13,7 +13,7 @@ export const ansSelectionFromSessions = (
   const session = sessions.find(
     (s) => s.session_id === sessionId && s.ansSelectionStatus,
   );
-  if (!session || !session.ansSelectionStatus) return null;
+  if (!session?.ansSelectionStatus) return null;
 
   let correctCount = 0;
   let totalCount = 0;
