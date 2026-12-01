@@ -67,6 +67,22 @@ export class ScoresController {
     private readonly cacheService: CacheService,
   ) { }
 
+  /**
+   * Targets, fluency and original-text syllables for a sub-session, used after
+   * a learner's answer is saved. The two queries are independent, so they run
+   * in parallel; one aggregate (getSubSessionSummary) gives targets and fluency.
+   */
+  private async getTargetsAndFluency(
+    userId: string,
+    { sub_session_id, language }: { sub_session_id: string; language: string },
+  ) {
+    const [{ targets, fluency }, originalTextSyllables] = await Promise.all([
+      this.scoresService.getSubSessionSummary(userId, sub_session_id, language),
+      this.scoresService.getSubsessionOriginalTextSyllables(userId, sub_session_id),
+    ]);
+    return { targets, fluency, originalTextSyllables };
+  }
+
   /** Same shape as profanity minimal save — tracks empty ASR for analytics. */
   private async persistEmptyAsrLearnerProfile(
     userId: string,
@@ -524,16 +540,7 @@ export class ScoresController {
 
       }
 
-      // Both post-save queries are independent — run in parallel. One aggregate
-      // gives targets and fluency (was two).
-      let [{ targets, fluency }, originalTextSyllables] = await Promise.all([
-        this.scoresService.getSubSessionSummary(
-          user_id,
-          CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
-        ),
-        this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
-      ]);
+      let { targets, fluency, originalTextSyllables } = await this.getTargetsAndFluency(user_id, CreateLearnerProfileDto);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
       const totalTargets = targets.length;
 
@@ -975,16 +982,7 @@ export class ScoresController {
 
       }
 
-      // Both post-save queries are independent — run in parallel. One aggregate
-      // gives targets and fluency (was two).
-      let [{ targets, fluency }, originalTextSyllables] = await Promise.all([
-        this.scoresService.getSubSessionSummary(
-          user_id,
-          CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
-        ),
-        this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
-      ]);
+      let { targets, fluency, originalTextSyllables } = await this.getTargetsAndFluency(user_id, CreateLearnerProfileDto);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
       const totalTargets = targets.length;
 
@@ -1381,16 +1379,7 @@ export class ScoresController {
 
       }
 
-      // Both post-save queries are independent — run in parallel. One aggregate
-      // gives targets and fluency (was two).
-      let [{ targets, fluency }, originalTextSyllables] = await Promise.all([
-        this.scoresService.getSubSessionSummary(
-          user_id,
-          CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
-        ),
-        this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
-      ]);
+      let { targets, fluency, originalTextSyllables } = await this.getTargetsAndFluency(user_id, CreateLearnerProfileDto);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
       const totalTargets = targets.length;
 
@@ -1816,16 +1805,7 @@ export class ScoresController {
         const data = await this.scoresService.create(createScoreData);
 
       }
-      // Both post-save queries are independent — run in parallel. One aggregate
-      // gives targets and fluency (was two).
-      let [{ targets, fluency }, originalTextSyllables] = await Promise.all([
-        this.scoresService.getSubSessionSummary(
-          user_id,
-          CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
-        ),
-        this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
-      ]);
+      let { targets, fluency, originalTextSyllables } = await this.getTargetsAndFluency(user_id, CreateLearnerProfileDto);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
 
       return response.status(HttpStatus.CREATED).send({
@@ -2250,16 +2230,7 @@ export class ScoresController {
         const data = await this.scoresService.create(createScoreData);
 
       }
-      // Both post-save queries are independent — run in parallel. One aggregate
-      // gives targets and fluency (was two).
-      let [{ targets, fluency }, originalTextSyllables] = await Promise.all([
-        this.scoresService.getSubSessionSummary(
-          user_id,
-          CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
-        ),
-        this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
-      ]);
+      let { targets, fluency, originalTextSyllables } = await this.getTargetsAndFluency(user_id, CreateLearnerProfileDto);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
 
       return response.status(HttpStatus.CREATED).send({
@@ -3071,16 +3042,7 @@ export class ScoresController {
 
       }
 
-      // Both post-save queries are independent — run in parallel. One aggregate
-      // gives targets and fluency (was two).
-      let [{ targets, fluency }, originalTextSyllables] = await Promise.all([
-        this.scoresService.getSubSessionSummary(
-          user_id,
-          CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
-        ),
-        this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
-      ]);
+      let { targets, fluency, originalTextSyllables } = await this.getTargetsAndFluency(user_id, CreateLearnerProfileDto);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
       const totalTargets = targets.length;
 
@@ -4468,16 +4430,7 @@ export class ScoresController {
 
       }
 
-      // Both post-save queries are independent — run in parallel. One aggregate
-      // gives targets and fluency (was two).
-      let [{ targets, fluency }, originalTextSyllables] = await Promise.all([
-        this.scoresService.getSubSessionSummary(
-          user_id,
-          CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
-        ),
-        this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
-      ]);
+      let { targets, fluency, originalTextSyllables } = await this.getTargetsAndFluency(user_id, CreateLearnerProfileDto);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
       const totalTargets = targets.length;
 

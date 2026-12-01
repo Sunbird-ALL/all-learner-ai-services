@@ -684,35 +684,7 @@ export class ScoresService {
       },
     ]);
 
-    // Get All hexcode for this selected language
-    let tokenHexcodeDataArr = await this.gethexcodeMapping(language);
-
-    const tokenMap = new Map();
-
-    // Map token to its isCommon and indexNo properties
-    tokenHexcodeDataArr.forEach((tokenObj: any) => {
-      tokenMap.set(tokenObj.token, {
-        isCommon: tokenObj.isCommon,
-        indexNo: tokenObj.indexNo,
-      });
-    });
-
-    const commonTargets: any[] = [];
-    const nonCommonTargets: any[] = [];
-
-    RecordData.forEach((target: any) => {
-      const tokenInfo = tokenMap.get(target.character);
-
-      if (tokenInfo && tokenInfo.isCommon) {
-        commonTargets.push({ ...target, indexNo: tokenInfo.indexNo });
-      } else {
-        nonCommonTargets.push(target);
-      }
-    });
-
-    // Sort common targets by indexNo
-    commonTargets.sort((a: any, b: any) => a.indexNo - b.indexNo);
-    return [...commonTargets, ...nonCommonTargets];
+    return this.orderTargetsByHexcode(RecordData, language);
   }
 
   async getTargetsByUser(userId: string, language: string = null) {
@@ -1395,7 +1367,9 @@ export class ScoresService {
     );
     return {
       sessions,
-      targets: await this.orderTargetsByHexcode(targetRows, language),
+      targets: targetRows.length
+        ? await this.orderTargetsByHexcode(targetRows, language)
+        : [],
       familiarity: tokens.filter(
         (t: any) => t.countAboveThreshold >= t.countBelowThreshold,
       ),
@@ -1404,10 +1378,9 @@ export class ScoresService {
     };
   }
 
-  // The common/non-common ordering getTargetsBysubSession applies to its rows.
+  // Common targets first (sorted by hexcode indexNo), then the rest in their
+  // original order. Used by getTargetsBysubSession and getSubSessionSummary.
   private async orderTargetsByHexcode(RecordData: any[], language: string) {
-    if (RecordData.length === 0) return [];
-
     const tokenHexcodeDataArr = await this.gethexcodeMapping(language);
     const tokenMap = new Map();
     tokenHexcodeDataArr.forEach((tokenObj: any) => {
