@@ -4093,7 +4093,7 @@ export class ScoresService {
         subMilestoneLevel === "F3" &&
         applyLevel === "A2" &&
         subApplyLevel === 24 &&
-        ["memoryChallenge", "letterLauncher"].includes(createAssessmentTrackingDto.courseId) &&
+        createAssessmentTrackingDto.courseId === "letterLauncher" &&
         createAssessmentTrackingDto.session_id &&
         createAssessmentTrackingDto.sub_session_id
       ) {
