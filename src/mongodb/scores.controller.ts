@@ -6173,6 +6173,12 @@ export class ScoresController {
           }
           if (sessionResult === 'fail') {
             milestone_level = 'B';
+          } else if (
+            setNo === 'set1' &&
+            ['en', 'te', 'hi', 'kn', 'ne', 'ta'].includes(getSetResult.language)
+          ) {
+            // set4 fail -> set2 fail -> set1 pass lands at F2 (B / F2)
+            milestone_level = 'B';
           } else {
             milestone_level = 'm1';
           }
@@ -6224,7 +6230,14 @@ export class ScoresController {
 
       if (milestoneEntry) {
         let sub_milestone_level = '';
-        if (milestone_level === "B" && previous_level === "m0" &&
+        if (
+          milestone_level === 'B' &&
+          (previous_level === 'm0' || previous_level === 'B') &&
+          setNo === 'set1' &&
+          sessionResult === 'pass'
+        ) {
+          sub_milestone_level = 'F2';
+        } else if (milestone_level === "B" && previous_level === "m0" &&
           (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne" || getSetResult.language === "ta")) {
           sub_milestone_level = 'F1';
         } else if (milestone_level === "B" && previous_level === "B" &&
