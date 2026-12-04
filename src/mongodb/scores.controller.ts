@@ -56,11 +56,11 @@ import { splitGraphemes } from "split-graphemes";
 import { SessionResult } from 'src/common/enums/scores.enum';
 
 // ALL-961: discovery set4 fail -> set2 fail -> set1 pass lands at F2 (B / F2) instead of m1
-const F_SERIES_LANGUAGES = ['en', 'te', 'hi', 'kn', 'ne'];
+const F_SERIES_LANGUAGES = new Set(['en', 'te', 'hi', 'kn', 'ne']);
 
 // Milestone for a passed discovery set1: B for F-series languages, otherwise m1
 function getSet1PassMilestone(setNo: string, language: string): string {
-  return setNo === 'set1' && F_SERIES_LANGUAGES.includes(language) ? 'B' : 'm1';
+  return setNo === 'set1' && F_SERIES_LANGUAGES.has(language) ? 'B' : 'm1';
 }
 
 // Sub-milestone F2 for a passed discovery set1 at B, otherwise keep the given sub-milestone
