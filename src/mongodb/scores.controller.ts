@@ -55,6 +55,30 @@ import { isNotEmptyObject } from 'class-validator';
 import { splitGraphemes } from "split-graphemes";
 import { SessionResult } from 'src/common/enums/scores.enum';
 
+// ALL-961: discovery set4 fail -> set2 fail -> set1 pass lands at F2 (B / F2) instead of m1
+const F_SERIES_LANGUAGES = ['en', 'te', 'hi', 'kn', 'ne'];
+
+// Milestone for a passed discovery set1: B for F-series languages, otherwise m1
+function getSet1PassMilestone(setNo: string, language: string): string {
+  return setNo === 'set1' && F_SERIES_LANGUAGES.includes(language) ? 'B' : 'm1';
+}
+
+// Sub-milestone F2 for a passed discovery set1 at B, otherwise keep the given sub-milestone
+function getSet1PassSubMilestone(
+  subMilestoneLevel: string,
+  milestoneLevel: string,
+  previousLevel: string,
+  setNo: string,
+  sessionResult: string,
+): string {
+  const isSet1PassAtB =
+    milestoneLevel === 'B' &&
+    (previousLevel === 'm0' || previousLevel === 'B') &&
+    setNo === 'set1' &&
+    sessionResult === 'pass';
+  return isSet1PassAtB ? 'F2' : subMilestoneLevel;
+}
+
 
 @ApiTags('scores')
 @UseGuards(JwtAuthGuard)
@@ -6173,14 +6197,8 @@ export class ScoresController {
           }
           if (sessionResult === 'fail') {
             milestone_level = 'B';
-          } else if (
-            setNo === 'set1' &&
-            ['en', 'te', 'hi', 'kn', 'ne'].includes(getSetResult.language)
-          ) {
-            // set4 fail -> set2 fail -> set1 pass lands at F2 (B / F2)
-            milestone_level = 'B';
           } else {
-            milestone_level = 'm1';
+            milestone_level = getSet1PassMilestone(setNo, getSetResult.language);
           }
         }
       }
@@ -6225,20 +6243,20 @@ export class ScoresController {
 
       if (milestoneEntry) {
         let sub_milestone_level = '';
-        if (
-          milestone_level === 'B' &&
-          (previous_level === 'm0' || previous_level === 'B') &&
-          setNo === 'set1' &&
-          sessionResult === 'pass'
-        ) {
-          sub_milestone_level = 'F2';
-        } else if (milestone_level === "B" && previous_level === "m0" &&
+        if (milestone_level === "B" && previous_level === "m0" &&
           (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne")) {
           sub_milestone_level = 'F1';
         } else if (milestone_level === "B" && previous_level === "B" &&
           (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne")) {
           sub_milestone_level = 'F1';
         }
+        sub_milestone_level = getSet1PassSubMilestone(
+          sub_milestone_level,
+          milestone_level,
+          previous_level,
+          setNo,
+          sessionResult,
+        );
         await this.scoresService
           .createMilestoneRecord({
             user_id: user_id,
