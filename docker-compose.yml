@@ -18,6 +18,7 @@ services:
       - ALL_TEXT_EVAL_API=
       - PORT=3001
       - DATABASE=mongodb
+      - F_SERIES_LANGUAGES=en,te,hi,kn,ne,ta
 
 networks:
   ai-network:
