@@ -1,21 +1,19 @@
-version: '3'
 services:
   nestjs-app:
     build:
       context: .
-    ports:
-      - '3001:3001'
+    image: all-learner-ai:sandbox
     container_name: learner-ai
     restart: always
+    ports:
+      - '3001:3001'
     networks:
       - ai-network
+    # All runtime config (MONGO_URL, AI4BHARAT_*, ALL_*_API, JOSE_*, ALLOWED_ORIGINS, ...)
+    # comes from .env, which is kept out of the image by .dockerignore.
+    env_file:
+      - .env
     environment:
-      - MONGO_URL=
-      - AI4BHARAT_API_KEY=
-      - AI4BHARAT_URL=
-      - SERVER_URL=
-      - ALL_CONTENT_SERVICE_API=
-      - ALL_TEXT_EVAL_API=
       - PORT=3001
       - DATABASE=mongodb
 

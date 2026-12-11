@@ -1,0 +1,26 @@
+# Dependencies and build output are produced inside the image
+node_modules
+dist
+coverage
+.nyc_output
+
+# Secrets / local env — pass these at runtime instead
+.env
+.env.*
+
+# VCS, CI and editor files
+.git
+.github
+.cursor
+.vscode
+.idea
+.DS_Store
+
+# Not needed in the image
+test
+*.log
+README.md
+coderabbit.yaml
+docker-compose*.yml
+Dockerfile*
+.dockerignore
