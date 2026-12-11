@@ -5,12 +5,11 @@ FROM node:24-bookworm-slim AS build
 
 WORKDIR /app
 
-# Install dependencies (incl. dev deps needed for `nest build`).
-# `npm install` rather than `npm ci`: the committed package-lock.json is out of
-# sync with package.json, which makes `npm ci` fail. Switch to `npm ci` once the
-# lockfile is regenerated.
+# Install the exact versions pinned in package-lock.json (incl. dev deps needed
+# for `nest build`). --ignore-scripts: no dependency needs an install script,
+# so none are allowed to run.
 COPY package.json package-lock.json ./
-RUN npm install --no-audit --no-fund
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
 # Compile the app into /app/dist
 COPY nest-cli.json tsconfig.json tsconfig.build.json ./
@@ -18,7 +17,7 @@ COPY src ./src
 RUN npm run build
 
 # Keep only production dependencies for the runtime image
-RUN npm prune --omit=dev && npm cache clean --force
+RUN npm prune --omit=dev --ignore-scripts && npm cache clean --force
 
 
 # ---------- Runtime stage: compiled app + production deps only ----------
