@@ -15,8 +15,9 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    // AppService returns the service name, not the Nest starter text
+    it('should return the service name', () => {
+      expect(appController.getHello()).toBe('ALL Learner AI Services');
     });
   });
 });
