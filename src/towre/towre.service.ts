@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { Towre, TowreDocument } from '../schemas/towre.schema';
@@ -33,10 +33,15 @@ export class TowreService {
   }
 
   async softDeleteById(id: string): Promise<any> {
+    // mongoose 8+ throws a CastError (500) for ids it cannot cast, e.g. 12-character strings.
+    // An invalid id can never match a record, so return null and let the caller answer 404.
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
     return this.towreModel.findByIdAndUpdate(
       id,
       { isDeleted: true },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
