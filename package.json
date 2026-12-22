@@ -45,13 +45,13 @@
     "fastify-multer": "^2.0.3",
     "jose": "^5.10.0",
     "mongoose": "^7.4.2",
-    "mysql2": "^3.5.2",
+    "mysql2": "^3.27.0",
     "reflect-metadata": "^0.1.13",
     "reflector": "^0.0.4",
     "rxjs": "^7.8.1",
     "split-graphemes": "^0.5.0",
     "swagger-ui-express": "^5.0.0",
-    "typeorm": "^0.3.17"
+    "typeorm": "^0.3.31"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",
