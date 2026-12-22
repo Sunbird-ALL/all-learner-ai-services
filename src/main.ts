@@ -56,7 +56,7 @@ async function bootstrap() {
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error('Not allowed by CORS'));
+        callback(new Error('Not allowed by CORS'), false);
       }
     },
     methods: ['GET', 'POST', 'HEAD', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -74,6 +74,23 @@ async function bootstrap() {
       reply.header('X-XSS-Protection', '1; mode=block');
       reply.header('X-App-Version', appVersion);
       return payload;
+    });
+
+  // Fastify 5 rejects a DELETE that sends "content-type: application/json" with no body (400);
+  // Fastify 4 ignored the content-type there, so keep that behaviour for existing clients.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook('onRequest', (request, _reply, done) => {
+      const { headers } = request;
+      if (
+        request.method === 'DELETE' &&
+        headers['transfer-encoding'] === undefined &&
+        (headers['content-length'] === undefined || headers['content-length'] === '0')
+      ) {
+        delete headers['content-type'];
+      }
+      done();
     });
 
   await app.listen(process.env.PORT, '0.0.0.0');
