@@ -89,5 +89,10 @@
     "moduleNameMapper": {
       "^src/(.*)$": "<rootDir>/$1"
     }
+  },
+  "overrides": {
+    "typeorm": {
+      "glob": "^14.0.9"
+    }
   }
 }
