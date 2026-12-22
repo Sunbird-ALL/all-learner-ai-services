@@ -46,6 +46,7 @@ export class CreateTowreDto {
       },
     ],
     type: 'object',
+    additionalProperties: true,
   })
   @IsObject()
   towre_result: Record<string, any>;

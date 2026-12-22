@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
-import { Request } from 'express';
+import type { FastifyRequest } from 'fastify';
 import * as jose from 'jose';
 import {
   AuthServiceUnavailableError,
@@ -39,7 +39,7 @@ export class JwtAuthGuard implements CanActivate {
       }
     }
 
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest<FastifyRequest>();
     const authHeader =
       request.headers?.authorization || (request.headers as any)?.Authorization;
     if (!authHeader) {
