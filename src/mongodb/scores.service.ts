@@ -2283,7 +2283,8 @@ export class ScoresService {
           token: assessmentInputData.token,
         },
         { $set: { feedback: assessmentInputData.feedback } },
-        { new: true, upsert: true },
+        // updateMany returns a write summary, not documents, so only upsert applies here
+        { upsert: true },
       );
 
       return await assessmentInput;
