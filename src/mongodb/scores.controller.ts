@@ -2002,6 +2002,27 @@ export class ScoresController {
     );
   }
 
+  @ApiUpdateLearnerProfile('Assamese', 'as', 'আমাৰ গাঁৱত এখন ঘৰ আছে')
+  @Post('/updateLearnerProfile/as')
+  async updateLearnerProfileAs(
+    @Req() request: FastifyRequest,
+    @Res() response: FastifyReply,
+    @Body() CreateLearnerProfileDto: CreateLearnerProfileDto,
+  ) {
+    // ALL-1072: score র and ৰ as the same letter
+    return this.processLearnerProfile(
+      request,
+      response,
+      CreateLearnerProfileDto,
+      {
+        config: as_config,
+        requestLanguage: as_config.language_code,
+        normalizeText: normalizeAssameseText,
+        normalizeNBestTokens: normalizeAssameseNBestTokens,
+      },
+    );
+  }
+
   /**
    * Shared flow behind /updateLearnerProfile/ne and /updateLearnerProfile/as:
    * ASR, letter scoring, profanity check, prosody/fluency and save.
@@ -2363,27 +2384,6 @@ export class ScoresController {
     } catch (err) {
       throw mapUnknownToHttpException(err);
     }
-  }
-
-  @ApiUpdateLearnerProfile('Assamese', 'as', 'আমাৰ গাঁৱত এখন ঘৰ আছে')
-  @Post('/updateLearnerProfile/as')
-  async updateLearnerProfileAs(
-    @Req() request: FastifyRequest,
-    @Res() response: FastifyReply,
-    @Body() CreateLearnerProfileDto: CreateLearnerProfileDto,
-  ) {
-    // ALL-1072: score র and ৰ as the same letter
-    return this.processLearnerProfile(
-      request,
-      response,
-      CreateLearnerProfileDto,
-      {
-        config: as_config,
-        requestLanguage: as_config.language_code,
-        normalizeText: normalizeAssameseText,
-        normalizeNBestTokens: normalizeAssameseNBestTokens,
-      },
-    );
   }
 
   @ApiBody({
