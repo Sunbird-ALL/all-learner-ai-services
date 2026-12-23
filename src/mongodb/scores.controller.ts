@@ -6315,10 +6315,7 @@ export class ScoresController {
 
       if (milestoneEntry) {
         let sub_milestone_level = '';
-        if (milestone_level === "B" && previous_level === "m0" &&
-          (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne" || getSetResult.language === "ta" || getSetResult.language === "as")) {
-          sub_milestone_level = 'F1';
-        } else if (milestone_level === "B" && previous_level === "B" &&
+        if (milestone_level === "B" && (previous_level === "m0" || previous_level === "B") &&
           (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne" || getSetResult.language === "ta" || getSetResult.language === "as")) {
           sub_milestone_level = 'F1';
         }

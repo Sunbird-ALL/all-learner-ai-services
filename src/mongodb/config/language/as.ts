@@ -29,7 +29,7 @@ export function normalizeAssameseText(text: string): string {
   if (typeof text !== 'string') {
     return text;
   }
-  return text.normalize('NFC').replace(BENGALI_RA, ASSAMESE_RA);
+  return text.normalize('NFC').replaceAll(BENGALI_RA, ASSAMESE_RA);
 }
 
 // Same normalization for the token keys of the ASR nBestTokens, keeping key order
