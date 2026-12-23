@@ -212,6 +212,9 @@ export class ScoresService {
       case 'ne':
         serviceId = 'ai4bharat/conformer-multilingual-all--gpu-t4';
         break;
+      case 'as':
+        serviceId = 'ai4bharat/conformer-multilingual-all--gpu-t4';
+        break;
       case 'gu':
         serviceId = 'ai4bharat/conformer-gujarati--gpu-t4';
         break;
