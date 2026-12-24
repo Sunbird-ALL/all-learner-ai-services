@@ -26,6 +26,7 @@ export enum SupportedLanguage {
   OR = 'or',
   GU = 'gu',
   NE = 'ne',
+  AS = 'as',
 }
 
 export const SUPPORTED_LANGUAGES: readonly string[] = Object.values(SupportedLanguage);

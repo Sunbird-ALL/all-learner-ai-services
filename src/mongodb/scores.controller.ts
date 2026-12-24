@@ -50,14 +50,28 @@ import gu_config from './config/language/gu';
 import or_config from './config/language/or';
 import hi_config from './config/language/hi';
 import ne_config from './config/language/ne';
+import as_config, {
+  normalizeAssameseNBestTokens,
+  normalizeAssameseText,
+} from './config/language/as';
 import kn_config from './config/language/kn';
+import { ApiUpdateLearnerProfile } from './docs/updateLearnerProfile.docs';
 import { isNotEmptyObject } from 'class-validator';
 import { splitGraphemes } from "split-graphemes";
 import { SessionResult } from 'src/common/enums/scores.enum';
 
+/** Per-language parts of the shared learner-profile flow (see processLearnerProfile). */
+interface LearnerProfileOptions {
+  config: { vowel: string[]; language_code: string };
+  /** Language sent to ASR and used for the sub-session queries. */
+  requestLanguage: string;
+  normalizeText?: (text: string) => string;
+  normalizeNBestTokens?: (tokens: any[]) => any[];
+}
+
 // ALL-961: discovery set4 fail -> set2 fail -> set1 pass lands at F2 (B / F2) instead of m1
 
-// F-series languages from env F_SERIES_LANGUAGES (comma separated, e.g. en,te,hi,kn,ne,ta)
+// F-series languages from env F_SERIES_LANGUAGES (comma separated, e.g. en,te,hi,kn,ne,ta,as)
 function isFSeriesLanguage(language: string): boolean {
   const languages = process.env.F_SERIES_LANGUAGES?.split(',') || [];
   return languages.map((code) => code.trim()).includes(language);
@@ -1977,13 +1991,61 @@ export class ScoresController {
     @Res() response: FastifyReply,
     @Body() CreateLearnerProfileDto: CreateLearnerProfileDto,
   ) {
+    return this.processLearnerProfile(
+      request,
+      response,
+      CreateLearnerProfileDto,
+      {
+        config: ne_config,
+        requestLanguage: CreateLearnerProfileDto.language,
+      },
+    );
+  }
+
+  @ApiUpdateLearnerProfile('Assamese', 'as', 'আমাৰ গাঁৱত এখন ঘৰ আছে')
+  @Post('/updateLearnerProfile/as')
+  async updateLearnerProfileAs(
+    @Req() request: FastifyRequest,
+    @Res() response: FastifyReply,
+    @Body() CreateLearnerProfileDto: CreateLearnerProfileDto,
+  ) {
+    // ALL-1072: score র and ৰ as the same letter
+    return this.processLearnerProfile(
+      request,
+      response,
+      CreateLearnerProfileDto,
+      {
+        config: as_config,
+        requestLanguage: as_config.language_code,
+        normalizeText: normalizeAssameseText,
+        normalizeNBestTokens: normalizeAssameseNBestTokens,
+      },
+    );
+  }
+
+  /**
+   * Shared flow behind /updateLearnerProfile/ne and /updateLearnerProfile/as:
+   * ASR, letter scoring, profanity check, prosody/fluency and save.
+   * `options` carries the parts that differ per language.
+   */
+  private async processLearnerProfile(
+    request: FastifyRequest,
+    response: FastifyReply,
+    CreateLearnerProfileDto: CreateLearnerProfileDto,
+    options: LearnerProfileOptions,
+  ) {
+    const normalizeText = options.normalizeText ?? ((text: string) => text);
+    const normalizeNBestTokens =
+      options.normalizeNBestTokens ?? ((tokens: any[]) => tokens);
     try {
       const user_id = (request as any).user.virtual_id.toString();
       let createScoreData;
 
-      const vowelSignArr = ne_config.vowel;
-      const language = ne_config.language_code;
-      const originalText = CreateLearnerProfileDto.original_text;
+      const vowelSignArr = options.config.vowel;
+      const language = options.config.language_code;
+      // The reply keeps the text the app sent; scoring uses the normalised text
+      const requestOriginalText = CreateLearnerProfileDto.original_text;
+      const originalText = normalizeText(requestOriginalText);
 
       let responseText = '';
       let constructText = '';
@@ -2026,7 +2088,7 @@ export class ScoresController {
 
           const audioOutput = await this.scoresService.audioFileToAsrOutput(
             decoded,
-            CreateLearnerProfileDto.language,
+            options.requestLanguage,
             CreateLearnerProfileDto['contentType'],
           );
 
@@ -2058,7 +2120,7 @@ export class ScoresController {
           }
         }
 
-        responseText = CreateLearnerProfileDto.output[0].source;
+        responseText = normalizeText(CreateLearnerProfileDto.output[0].source);
         responseText = await this.scoresService.mergeResponseWordsUsingOriginal(originalText, responseText);
 
         // Profanity Detection logic - Check BEFORE any further processing
@@ -2095,7 +2157,7 @@ export class ScoresController {
             return response.status(HttpStatus.CREATED).send({
               status: 'success',
               msg: 'Data stored with profanity detected',
-              originalText: originalText,
+              originalText: requestOriginalText,
               responseText: '***',
               feedback: feedback,
             });
@@ -2145,7 +2207,7 @@ export class ScoresController {
         missingTokens = Array.from(new Set(missingTokens));
 
         const identifyTokens = await this.scoresService.identifyTokens(
-          CreateLearnerProfileDto.output[0].nBestTokens,
+          normalizeNBestTokens(CreateLearnerProfileDto.output[0].nBestTokens),
           correctTokens,
           missingTokens,
           tokenHexcodeDataArr,
@@ -2299,13 +2361,13 @@ export class ScoresController {
         this.scoresService.getTargetsBysubSession(
           user_id,
           CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
+          options.requestLanguage,
         ),
         this.scoresService.getSubsessionOriginalTextSyllables(user_id, CreateLearnerProfileDto.sub_session_id),
         this.scoresService.getFluencyBysubSession(
           user_id,
           CreateLearnerProfileDto.sub_session_id,
-          CreateLearnerProfileDto.language,
+          options.requestLanguage,
         ),
       ]);
       targets = targets.filter((targetsEle) => originalTextSyllables.includes(targetsEle.character));
@@ -2313,7 +2375,7 @@ export class ScoresController {
       return response.status(HttpStatus.CREATED).send({
         status: 'success',
         msg: 'Successfully stored data to learner profile',
-        originalText,
+        originalText: requestOriginalText,
         responseText,
         subsessionTargetsCount: targets.length,
         subsessionFluency: parseFloat(fluency.toFixed(2)),
@@ -4565,7 +4627,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @Get('/GetTargets/session/:sessionId')
@@ -4624,7 +4686,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @ApiOperation({
@@ -4681,7 +4743,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @Get('/GetTargets/subsession/:subsessionId')
@@ -4745,7 +4807,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @Get('/GetFamiliarity/subsession/:subsessionId')
@@ -4810,7 +4872,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @Get('/GetFamiliarity/session/:sessionId')
@@ -4865,7 +4927,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @Get('/GetFamiliarity/user')
@@ -4919,7 +4981,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @ApiQuery({
@@ -5127,7 +5189,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @ApiQuery({
@@ -5335,7 +5397,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @ApiQuery({
@@ -5590,7 +5652,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @ApiQuery({
@@ -5807,7 +5869,7 @@ export class ScoresController {
         language: {
           type: 'string',
           example: 'ta',
-          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne)',
+          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
         },
         contentType: {
           type: 'string',
@@ -6253,11 +6315,8 @@ export class ScoresController {
 
       if (milestoneEntry) {
         let sub_milestone_level = '';
-        if (milestone_level === "B" && previous_level === "m0" &&
-          (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne" || getSetResult.language === "ta")) {
-          sub_milestone_level = 'F1';
-        } else if (milestone_level === "B" && previous_level === "B" &&
-          (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne" || getSetResult.language === "ta")) {
+        if (milestone_level === "B" && (previous_level === "m0" || previous_level === "B") &&
+          (getSetResult.language === "en" || getSetResult.language === "te" || getSetResult.language === "hi" || getSetResult.language === "kn" || getSetResult.language === "ne" || getSetResult.language === "ta" || getSetResult.language === "as")) {
           sub_milestone_level = 'F1';
         }
         sub_milestone_level = getSet1PassSubMilestone(
@@ -6351,7 +6410,7 @@ export class ScoresController {
   @ApiQuery({
     name: 'language',
     required: true,
-    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+    description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
     example: 'ta',
   })
   @ApiOperation({
@@ -6577,7 +6636,7 @@ export class ScoresController {
         language: {
           type: 'string',
           example: 'en',
-          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne)',
+          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
         },
       },
       required: ['userIds', 'language'],
@@ -6662,7 +6721,7 @@ export class ScoresController {
         language: {
           type: 'string',
           example: 'en',
-          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne)',
+          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
         },
       },
       required: ['userIds', 'language'],
@@ -6753,7 +6812,7 @@ export class ScoresController {
         language: {
           type: 'string',
           example: 'ta',
-          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne)',
+          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
         },
       },
       required: ['userIds', 'language'],
@@ -6830,7 +6889,7 @@ export class ScoresController {
         language: {
           type: 'string',
           example: 'ta',
-          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne)',
+          description: 'Language code (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
         },
       },
       required: ['userId', 'language'],
@@ -6999,7 +7058,7 @@ export class ScoresController {
         language: {
           type: 'string',
           example: 'en',
-          description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne)',
+          description: 'Language code for the content (e.g., en, ta, hi, gu, or, kn, te, ne, as)',
         },
         content_type: {
           type: 'string',
